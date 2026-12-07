@@ -124,9 +124,10 @@ Creates a new Analytics instance. Throws if `appVersion` is not provided or is n
 
 Fetches user info from the OAuth token and registers identity in Firebase:
 - Calls `analytics().setUserId(sub)` with the token's `sub` field
-- Calls `analytics().setUserProperties({ userEmail, client, language, userProfile })` with the token's fields
+- Calls `analytics().setUserProperties({ client, language, userProfile })` with the token's fields
+- Sets `userEmail` to `null` to clear the email registered by previous versions, which Firebase keeps stored on the device
 
-Required token fields: `sub`, `email`, `tcode`. Optional: `locale`, `profileName`.
+Required token fields: `sub`, `tcode`. Optional: `locale`, `profileName`. The user's email is never sent to GA4.
 
 Must be called once at login before sending events.
 
@@ -135,6 +136,7 @@ Must be called once at login before sending events.
 Clears user identity from Firebase and resets session state:
 - Calls `analytics().setUserId(null)`
 - Nullifies all user properties registered during the session (both from `setSession()` and `setUserProperties()`)
+- Always sets `userEmail` to `null`, even without an active session, to clear the email registered by previous versions
 - Resets session state while preserving `appVersion` and `isDebugMode`
 
 Must be called at logout.
@@ -197,7 +199,7 @@ Every event automatically includes:
 | `osVersion` | `@janiscommerce/app-device-info` |
 | `connection` | `@janiscommerce/app-device-info` (fetched fresh per event) |
 
-User identity fields (`userEmail`, `client`, `language`, `userProfile`) are registered as Firebase user properties via `setSession()` — they do not travel as event params.
+User identity fields (`client`, `language`, `userProfile`) are registered as Firebase user properties via `setSession()` — they do not travel as event params.
 
 ---
 

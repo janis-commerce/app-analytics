@@ -67,18 +67,33 @@ describe('Analytics class', () => {
         );
       });
 
-      it('calls setUserProperties with mapped token fields', async () => {
+      it('calls setUserProperties with mapped token fields and without the email', async () => {
         getUserInfo.mockResolvedValueOnce(userInfoResponse);
 
         const instance = new Analytics({appVersion: '1.0.0'});
         await instance.setSession();
 
         expect(firebaseInstance.setUserProperties).toHaveBeenCalledWith({
-          userEmail: 'janis@janis.im',
+          userEmail: null,
           client: 'validtcode',
           language: 'en-US',
           userProfile: 'Admin',
         });
+      });
+
+      it('registers the session when the token has no email', async () => {
+        getUserInfo.mockResolvedValueOnce({
+          sub: 'sub-identifier-user-123',
+          tcode: 'validtcode',
+        });
+
+        const instance = new Analytics({appVersion: '1.0.0'});
+        await instance.setSession();
+
+        expect(instance.session.isReady).toBe(true);
+        expect(firebaseInstance.setUserId).toHaveBeenCalledWith(
+          'sub-identifier-user-123',
+        );
       });
 
       it('sets isReady to true on success', async () => {
@@ -118,7 +133,6 @@ describe('Analytics class', () => {
         await instance.setSession();
 
         expect(instance.session.userProperties).toEqual({
-          userEmail: 'janis@janis.im',
           client: 'validtcode',
           language: 'en-US',
           userProfile: 'Admin',
@@ -134,7 +148,6 @@ describe('Analytics class', () => {
 
         expect(instance.session.userProperties).toEqual({
           warehouseId: 'WH-001',
-          userEmail: 'janis@janis.im',
           client: 'validtcode',
           language: 'en-US',
           userProfile: 'Admin',
@@ -205,12 +218,14 @@ describe('Analytics class', () => {
         );
       });
 
-      it('does not call setUserProperties when there are no properties to clear', async () => {
+      it('clears userEmail left by previous versions even without a session', async () => {
         const instance = new Analytics({appVersion: '1.0.0'});
         await instance.clearSession();
 
         expect(firebaseInstance.setUserId).toHaveBeenCalledWith(null);
-        expect(firebaseInstance.setUserProperties).not.toHaveBeenCalled();
+        expect(firebaseInstance.setUserProperties).toHaveBeenCalledWith({
+          userEmail: null,
+        });
       });
 
       it('preserves appVersion and isDebugMode after clearSession', async () => {
