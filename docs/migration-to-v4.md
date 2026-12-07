@@ -1,6 +1,6 @@
 # Migration to v4
 
-Version 4 changes how user identity is registered in Firebase Analytics. User fields (`userEmail`, `userId`, `client`, `language`, `userProfile`) no longer travel as params in every event — they are now registered once per session using Firebase's session APIs.
+Version 4 changes how user identity is registered in Firebase Analytics. User fields (`userId`, `client`, `language`, `userProfile`) no longer travel as params in every event — they are now registered once per session using Firebase's session APIs. The user's email (`userEmail`) is no longer sent to GA4 at all.
 
 This requires a few changes in how you integrate the package.
 
