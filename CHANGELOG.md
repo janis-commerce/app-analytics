@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-15
+
+### Added
+
+- Any event param or user property whose value contains an email address is discarded before reaching Google Analytics
+
+### Fixed
+
+- The user's email is no longer sent to Google Analytics: users are identified by their Janis ID, the email is no longer required to register the session, and the email left on the device by previous versions is cleared on login and logout
+
 ## [4.1.0] - 2026-10-19
 
 ### Added
