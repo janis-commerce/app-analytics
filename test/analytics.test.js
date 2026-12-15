@@ -7,7 +7,7 @@ import * as utils from '../lib/utils';
 const firebaseInstance = analytics();
 
 const userInfoResponse = {
-  email: 'janis@janis.im',
+  email: 'janis@janiscommerce.com',
   sub: 'sub-identifier-user-123',
   tcode: 'validtcode',
   locale: 'en-US',
@@ -169,7 +169,7 @@ describe('Analytics class', () => {
         it('token is missing required fields', async () => {
           getUserInfo.mockResolvedValueOnce({
             sub: 'sub-identifier-user-123',
-            email: 'janis@janis.im',
+            email: 'janis@janiscommerce.com',
           });
 
           const instance = new Analytics({appVersion: '1.0.0'});
@@ -299,6 +299,37 @@ describe('Analytics class', () => {
         },
       );
 
+      it('discards only the properties whose value is an email', async () => {
+        const instance = new Analytics({appVersion: '1.0.0'});
+        await instance.setUserProperties({
+          userEmail: 'janis@janiscommerce.com',
+          note: 'contact janis@janiscommerce.com',
+          emailSent: 'true',
+          lastError: 'onPress@http://localhost:8081/index.bundle:12:3',
+          appBuild: 'app@4.1.0',
+          warehouseId: 'WH-001',
+        });
+
+        const expected = {
+          emailSent: 'true',
+          lastError: 'onPress@http://localhost:8081/index.bundle:12:3',
+          appBuild: 'app@4.1.0',
+          warehouseId: 'WH-001',
+        };
+        expect(firebaseInstance.setUserProperties).toHaveBeenCalledWith(
+          expected,
+        );
+        expect(instance.session.userProperties).toEqual(expected);
+      });
+
+      it('does not call firebase when every property carries an email', async () => {
+        const instance = new Analytics({appVersion: '1.0.0'});
+        await instance.setUserProperties({email: 'janis@janiscommerce.com'});
+
+        expect(firebaseInstance.setUserProperties).not.toHaveBeenCalled();
+        expect(instance.session.userProperties).toEqual({});
+      });
+
       it('accumulates dynamic properties in session.userProperties', async () => {
         const instance = new Analytics({appVersion: '1.0.0'});
         await instance.setUserProperties({warehouseId: 'WH-001'});
@@ -312,6 +343,28 @@ describe('Analytics class', () => {
     });
 
     describe('sendAction', () => {
+      it('discards the params that carry an email', async () => {
+        getUserInfo.mockResolvedValueOnce(userInfoResponse);
+        spyGetNetworkState.mockResolvedValueOnce({networkType: 'wifi'});
+
+        const instance = new Analytics({
+          appVersion: '1.0.0',
+          isDebugMode: true,
+        });
+        await instance.setSession();
+        const result = await instance.sendAction('press_button', 'Home', {
+          userEmail: 'janis@janiscommerce.com',
+          note: 'contact janis@janiscommerce.com',
+          rol: 'picker',
+        });
+
+        expect(result).toBe(true);
+        const [, sentParams] = firebaseInstance.logEvent.mock.calls[0];
+        expect(sentParams).toEqual(expect.objectContaining({rol: 'picker'}));
+        expect(sentParams).not.toHaveProperty('userEmail');
+        expect(sentParams).not.toHaveProperty('note');
+      });
+
       it('returns null when session is not ready', async () => {
         const instance = new Analytics({appVersion: '1.0.0'});
         const result = await instance.sendAction('press_button', 'Home');
@@ -446,6 +499,28 @@ describe('Analytics class', () => {
     });
 
     describe('sendCustomEvent', () => {
+      it('discards the params that carry an email', async () => {
+        getUserInfo.mockResolvedValueOnce(userInfoResponse);
+        spyGetNetworkState.mockResolvedValueOnce({networkType: 'wifi'});
+
+        const instance = new Analytics({
+          appVersion: '1.0.0',
+          isDebugMode: true,
+        });
+        await instance.setSession();
+        const result = await instance.sendCustomEvent('custom_event', {
+          userEmail: 'janis@janiscommerce.com',
+          note: 'contact janis@janiscommerce.com',
+          rol: 'picker',
+        });
+
+        expect(result).toBe(true);
+        const [, sentParams] = firebaseInstance.logEvent.mock.calls[0];
+        expect(sentParams).toEqual(expect.objectContaining({rol: 'picker'}));
+        expect(sentParams).not.toHaveProperty('userEmail');
+        expect(sentParams).not.toHaveProperty('note');
+      });
+
       it('returns null when session is not ready', async () => {
         const instance = new Analytics({appVersion: '1.0.0'});
         const result = await instance.sendCustomEvent('custom_event');

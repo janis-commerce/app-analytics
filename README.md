@@ -201,6 +201,10 @@ Every event automatically includes:
 
 User identity fields (`client`, `language`, `userProfile`) are registered as Firebase user properties via `setSession()` — they do not travel as event params.
 
+## Emails are never sent
+
+The user's email is personal data and Google's terms forbid sending it to GA4. `setUserProperties()`, `sendAction()` and `sendCustomEvent()` discard every entry whose value is a string containing an email address, whatever its key. Only first-level values are checked: arrays and nested objects are sent as they are. The rest of the entries are sent as usual.
+
 ---
 
 ## Firebase setup
